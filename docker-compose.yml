@@ -1,0 +1,53 @@
+services:
+  # ── Your Python application ─────────────────────────────────────────────────
+  app:
+    build: .
+    container_name: figmagen-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Reach the Hermes sidecar by its container name on the shared network
+      - HERMES_API_URL=http://hermes:8642
+      - HERMES_API_KEY=${HERMES_API_KEY}
+    depends_on:
+      hermes:
+        condition: service_started
+    networks:
+      - hermes-net
+
+  # ── Hermes Agent sidecar ────────────────────────────────────────────────────
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    container_name: hermes
+    restart: unless-stopped
+    command: gateway run
+    ports:
+      - "8642:8642"    # OpenAI-compatible API + health endpoint
+      - "9119:9119"    # Web dashboard (requires HERMES_DASHBOARD=1)
+    volumes:
+      # All Hermes state (config, sessions, memories, logs) lives here.
+      # Run `docker compose run --rm hermes setup` once before first start.
+      - ./hermes-data:/opt/data
+    environment:
+      # Expose the OpenAI-compatible API server so the app service can reach it
+      - API_SERVER_ENABLED=true
+      - API_SERVER_HOST=0.0.0.0
+      - API_SERVER_KEY=${HERMES_API_KEY}
+      - API_SERVER_CORS_ORIGINS=*
+      # Optional: enable the web dashboard at http://localhost:9119
+      # - HERMES_DASHBOARD=1
+      # - HERMES_DASHBOARD_INSECURE=1   # only on trusted/local networks
+    networks:
+      - hermes-net
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: "2"
+    # Larger shared memory is required when Playwright/browser tools are used
+    shm_size: "1gb"
+
+networks:
+  hermes-net:
+    driver: bridge

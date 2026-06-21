@@ -1,0 +1,3 @@
+# Add your Python dependencies here
+# requests is listed as an example; app.py uses only the stdlib by default
+requests>=2.32

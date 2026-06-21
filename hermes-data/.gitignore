@@ -1,0 +1,4 @@
+# hermes-data is the bind-mounted volume for the Hermes container.
+# It holds config, sessions, memories, API keys, and logs.
+# Never commit the real .env inside this directory — it contains API keys.
+.env

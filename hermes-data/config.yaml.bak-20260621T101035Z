@@ -1,0 +1,34 @@
+# Hermes Agent configuration
+# Docs: https://hermes-agent.nousresearch.com/docs/user-guide/configuration
+#
+# This file is mounted into the container at /opt/data/config.yaml.
+# Edit it and restart the hermes container to pick up changes:
+#   docker compose restart hermes
+
+# ── Model ─────────────────────────────────────────────────────────────────────
+# Point Hermes at the Ollama instance running on the host machine.
+# On macOS/Windows Docker Desktop, host.docker.internal resolves to the host.
+# On Linux with --network host, use 127.0.0.1 instead.
+model:
+  provider: custom
+  model: gemma4:e2b              # must match the name shown by `ollama list`
+  base_url: http://host.docker.internal:11434/v1
+  api_key: "none"            # Ollama does not require an API key
+
+# ── API server ────────────────────────────────────────────────────────────────
+# The OpenAI-compatible API server is also configured via environment variables
+# in docker-compose.yml (API_SERVER_ENABLED, API_SERVER_HOST, API_SERVER_KEY).
+# Any values here are overridden by those env vars at runtime.
+platforms:
+  api_server:
+    enabled: true
+    extra:
+      port: 8642
+
+# ── Agent behaviour ───────────────────────────────────────────────────────────
+tool_loop_guardrails:
+  # Recommended for unattended / sidecar deployments
+  hard_stop_enabled: true
+  hard_stop_after:
+    exact_failure: 5
+    idempotent_no_progress: 5

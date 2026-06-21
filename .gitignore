@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+hermes-data/sessions/
+hermes-data/memories/
+hermes-data/logs/
+hermes-data/.env

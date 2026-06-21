@@ -1,0 +1,422 @@
+{
+  "info": {
+    "_postman_id": "hermes-figmagen-collection-v1",
+    "name": "hermes-figmagen",
+    "description": "API collection for the hermes-figmagen stack.\n\nTwo services:\n- **Python app** (port 8000) — `/health`, `/generate`\n- **Hermes Gateway** (port 8642) — OpenAI-compatible `/v1/*` API\n\nBefore running: set the `HERMES_API_KEY` collection variable to the value in your `.env` file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "APP_BASE_URL",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "Base URL of the Python application container"
+    },
+    {
+      "key": "HERMES_BASE_URL",
+      "value": "http://localhost:8642",
+      "type": "string",
+      "description": "Base URL of the Hermes Gateway container"
+    },
+    {
+      "key": "HERMES_API_KEY",
+      "value": "REPLACE_WITH_YOUR_KEY",
+      "type": "string",
+      "description": "Bearer token — copy the HERMES_API_KEY value from your .env file"
+    },
+    {
+      "key": "HERMES_MODEL",
+      "value": "gemma4:e2b-hermes",
+      "type": "string",
+      "description": "Ollama model name used by Hermes. Change to any model in `ollama list`."
+    }
+  ],
+  "item": [
+    {
+      "name": "Python App (port 8000)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{APP_BASE_URL}}/health",
+              "host": ["{{APP_BASE_URL}}"],
+              "path": ["health"]
+            },
+            "description": "Liveness probe for the Python application. No authentication required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"status\": \"ok\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Generate — Figma Button Component",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{APP_BASE_URL}}/generate?prompt=Design a reusable Figma button component with hover states",
+              "host": ["{{APP_BASE_URL}}"],
+              "path": ["generate"],
+              "query": [
+                {
+                  "key": "prompt",
+                  "value": "Design a reusable Figma button component with hover states",
+                  "description": "The text prompt to send to Hermes"
+                }
+              ]
+            },
+            "description": "Sends a prompt through the Python app → Hermes → Ollama pipeline.\n\nChange the `prompt` query parameter to any text."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"response\": \"Here is a complete Figma button component specification...\"\n}"
+            },
+            {
+              "name": "502 Bad Gateway (Hermes unreachable)",
+              "status": "Bad Gateway",
+              "code": 502,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"error\": \"<urlopen error ...>\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Generate — Design Tokens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{APP_BASE_URL}}/generate?prompt=List the design tokens for a dark theme in Figma",
+              "host": ["{{APP_BASE_URL}}"],
+              "path": ["generate"],
+              "query": [
+                {
+                  "key": "prompt",
+                  "value": "List the design tokens for a dark theme in Figma"
+                }
+              ]
+            },
+            "description": "Example generate call asking about Figma design tokens."
+          },
+          "response": []
+        },
+        {
+          "name": "Generate — Component Variants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{APP_BASE_URL}}/generate?prompt=Explain Figma component variants with an example",
+              "host": ["{{APP_BASE_URL}}"],
+              "path": ["generate"],
+              "query": [
+                {
+                  "key": "prompt",
+                  "value": "Explain Figma component variants with an example"
+                }
+              ]
+            },
+            "description": "Example generate call about Figma component variants."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Hermes Gateway (port 8642)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{HERMES_BASE_URL}}/health",
+              "host": ["{{HERMES_BASE_URL}}"],
+              "path": ["health"]
+            },
+            "description": "Returns Hermes gateway health and version. No authentication required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"status\": \"ok\",\n    \"platform\": \"hermes-agent\",\n    \"version\": \"0.17.0\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Models",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{HERMES_API_KEY}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{HERMES_BASE_URL}}/v1/models",
+              "host": ["{{HERMES_BASE_URL}}"],
+              "path": ["v1", "models"]
+            },
+            "description": "Lists the model identifiers accepted by the Hermes gateway.\n\nHermes exposes a single logical model ID (`hermes-agent`). You can also pass any Ollama model name directly."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"object\": \"list\",\n    \"data\": [\n        {\n            \"id\": \"hermes-agent\",\n            \"object\": \"model\",\n            \"owned_by\": \"hermes\"\n        }\n    ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Chat Completions",
+          "item": [
+            {
+              "name": "Simple Single-Turn",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{HERMES_API_KEY}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"model\": \"{{HERMES_MODEL}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"List 3 Figma design tokens for a button component.\"\n        }\n    ],\n    \"stream\": false\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{HERMES_BASE_URL}}/v1/chat/completions",
+                  "host": ["{{HERMES_BASE_URL}}"],
+                  "path": ["v1", "chat", "completions"]
+                },
+                "description": "The simplest possible request — one user message, no system prompt, no streaming.\n\nThe `model` field can be any Ollama model name or `hermes-agent`."
+              },
+              "response": [
+                {
+                  "name": "200 OK",
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    { "key": "Content-Type", "value": "application/json" },
+                    { "key": "X-Hermes-Session-Id", "value": "api-abc123" },
+                    { "key": "X-Hermes-Completed", "value": "true" }
+                  ],
+                  "body": "{\n    \"id\": \"chatcmpl-abc123\",\n    \"object\": \"chat.completion\",\n    \"created\": 1782036794,\n    \"model\": \"gemma4:e2b-hermes\",\n    \"choices\": [\n        {\n            \"index\": 0,\n            \"message\": {\n                \"role\": \"assistant\",\n                \"content\": \"Here are 3 Figma design tokens for a button...\"\n            },\n            \"finish_reason\": \"stop\"\n        }\n    ],\n    \"usage\": {\n        \"prompt_tokens\": 120,\n        \"completion_tokens\": 256,\n        \"total_tokens\": 376\n    },\n    \"hermes\": {\n        \"completed\": true,\n        \"partial\": false,\n        \"failed\": false,\n        \"error\": null,\n        \"error_code\": null\n    }\n}"
+                }
+              ]
+            },
+            {
+              "name": "With System Prompt",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{HERMES_API_KEY}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"model\": \"{{HERMES_MODEL}}\",\n    \"messages\": [\n        {\n            \"role\": \"system\",\n            \"content\": \"You are an expert Figma designer. Always respond with structured JSON when describing components.\"\n        },\n        {\n            \"role\": \"user\",\n            \"content\": \"Describe a primary button component.\"\n        }\n    ],\n    \"stream\": false,\n    \"max_tokens\": 1024\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{HERMES_BASE_URL}}/v1/chat/completions",
+                  "host": ["{{HERMES_BASE_URL}}"],
+                  "path": ["v1", "chat", "completions"]
+                },
+                "description": "Adds a `system` message to prime the model with a persona, and caps output with `max_tokens`.\n\n`max_tokens` limits **output tokens only** — it does not reduce the context window."
+              },
+              "response": []
+            },
+            {
+              "name": "Multi-Turn Conversation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{HERMES_API_KEY}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"model\": \"{{HERMES_MODEL}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"What are Figma auto-layout properties?\"\n        },\n        {\n            \"role\": \"assistant\",\n            \"content\": \"Figma Auto Layout has the following key properties: direction, spacing, padding, alignment, and resizing...\"\n        },\n        {\n            \"role\": \"user\",\n            \"content\": \"Show me those as a JSON object with default values.\"\n        }\n    ],\n    \"stream\": false\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{HERMES_BASE_URL}}/v1/chat/completions",
+                  "host": ["{{HERMES_BASE_URL}}"],
+                  "path": ["v1", "chat", "completions"]
+                },
+                "description": "Simulates a multi-turn conversation by including previous `assistant` turns in the `messages` array.\n\nHermes processes the entire history as a single agentic turn."
+              },
+              "response": []
+            },
+            {
+              "name": "Streaming Response",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{HERMES_API_KEY}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"model\": \"{{HERMES_MODEL}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"Write a detailed spec for a Figma navigation bar component.\"\n        }\n    ],\n    \"stream\": true\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{HERMES_BASE_URL}}/v1/chat/completions",
+                  "host": ["{{HERMES_BASE_URL}}"],
+                  "path": ["v1", "chat", "completions"]
+                },
+                "description": "Returns tokens as Server-Sent Events (SSE).\n\nEach line is prefixed with `data: ` and contains a JSON chunk. The stream ends with `data: [DONE]`.\n\nNote: Postman shows the raw SSE stream in the response body."
+              },
+              "response": []
+            },
+            {
+              "name": "With Temperature and Top-P",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{HERMES_API_KEY}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"model\": \"{{HERMES_MODEL}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"Give me 5 creative names for a design system.\"\n        }\n    ],\n    \"stream\": false,\n    \"temperature\": 1.2,\n    \"top_p\": 0.95,\n    \"max_tokens\": 256\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{HERMES_BASE_URL}}/v1/chat/completions",
+                  "host": ["{{HERMES_BASE_URL}}"],
+                  "path": ["v1", "chat", "completions"]
+                },
+                "description": "Uses a higher `temperature` (1.2) for more creative/varied output.\n\n| Parameter | Range | Effect |\n|-----------|-------|--------|\n| `temperature` | 0–2 | 0 = deterministic, 1 = balanced, 2 = very random |\n| `top_p` | 0–1 | Nucleus sampling threshold |\n| `max_tokens` | 1–ctx | Cap on output tokens |"
+              },
+              "response": []
+            },
+            {
+              "name": "Figma Component — Full Design Spec",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{HERMES_API_KEY}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"model\": \"{{HERMES_MODEL}}\",\n    \"messages\": [\n        {\n            \"role\": \"system\",\n            \"content\": \"You are a Figma design system architect. Always output structured specifications.\"\n        },\n        {\n            \"role\": \"user\",\n            \"content\": \"Design a reusable Figma button component with the following states: Default, Hover, Pressed, Disabled, and Loading. Include color values, typography, spacing, border-radius, and shadow for each state. Format the output as structured JSON.\"\n        }\n    ],\n    \"stream\": false,\n    \"max_tokens\": 2048,\n    \"temperature\": 0.3\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{HERMES_BASE_URL}}/v1/chat/completions",
+                  "host": ["{{HERMES_BASE_URL}}"],
+                  "path": ["v1", "chat", "completions"]
+                },
+                "description": "A realistic production-style request: system persona, structured JSON output, low temperature for determinism, higher `max_tokens` for a long response."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ollama Host (port 11434)",
+      "description": "Direct calls to the Ollama process running on the host machine. Useful for model management and debugging outside of Hermes.",
+      "item": [
+        {
+          "name": "List Models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:11434/api/tags",
+              "raw": "http://localhost:11434/api/tags"
+            },
+            "description": "Lists all downloaded Ollama models with their context lengths and sizes."
+          },
+          "response": []
+        },
+        {
+          "name": "Chat — Native API",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"model\": \"gemma4:e2b\",\n    \"messages\": [\n        { \"role\": \"user\", \"content\": \"Say hello\" }\n    ],\n    \"stream\": false,\n    \"think\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "http://localhost:11434/api/chat",
+              "raw": "http://localhost:11434/api/chat"
+            },
+            "description": "Calls Ollama's native chat API.\n\n`\"think\": false` disables the reasoning chain for faster responses on thinking models (gemma4, qwen3). This parameter only works on the native `/api/chat` endpoint, not the OpenAI-compatible one."
+          },
+          "response": []
+        },
+        {
+          "name": "Chat — OpenAI-Compatible",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"model\": \"gemma4:e2b-hermes\",\n    \"messages\": [\n        { \"role\": \"user\", \"content\": \"Say hello\" }\n    ],\n    \"stream\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "http://localhost:11434/v1/chat/completions",
+              "raw": "http://localhost:11434/v1/chat/completions"
+            },
+            "description": "Calls Ollama via the OpenAI-compatible API. This is what Hermes uses internally.\n\nUse the `-hermes` model variant to ensure 65 K context is pre-allocated."
+          },
+          "response": []
+        },
+        {
+          "name": "Chat — Force 65K Context via options",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"model\": \"gemma4:e2b\",\n    \"prompt\": \"Say hello\",\n    \"stream\": false,\n    \"options\": {\n        \"num_ctx\": 65536\n    }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "http://localhost:11434/api/generate",
+              "raw": "http://localhost:11434/api/generate"
+            },
+            "description": "Uses Ollama's native `/api/generate` to load the base model with a specific `num_ctx`.\n\nThis is the only reliable way to dynamically change context size at request time — the OpenAI-compatible endpoint ignores `options.num_ctx`.\n\nUseful for warm-up / preloading before making Hermes requests."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

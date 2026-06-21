@@ -1,0 +1,4 @@
+context_lengths:
+  gemma4:e2b-hermes@http://host.docker.internal:11434/v1: 131072
+  gemma4:e2b@http://host.docker.internal:11434/v1: 131072
+  qwen3:8b@http://host.docker.internal:11434/v1: 40960
